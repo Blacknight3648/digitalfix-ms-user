@@ -64,8 +64,8 @@ public class UserServiceImpl implements UserService {
         UserEntity user = new UserEntity();
         user.setUserEntraId(dto.getUserEntraId());
         user.setEmail(email);
-        user.setNombre(normalizeText(dto.getNombre()));
-        user.setApellido(normalizeText(dto.getApellido()));
+        user.setNombre(normalizeUpperName(dto.getNombre()));
+        user.setApellido(normalizeUpperName(dto.getApellido()));
         user.setTelefono(normalizePhone(dto.getTelefono()));
         user.setArea(resolveArea(dto.getIdArea()));
         user.setEmpresa(empresa);
@@ -123,8 +123,8 @@ public class UserServiceImpl implements UserService {
         UserEntity user = new UserEntity();
         user.setUserEntraId(userEntraId);
         user.setEmail(email);
-        user.setNombre(truncate(nombre != null ? nombre : email.substring(0, email.indexOf('@')), 50));
-        user.setApellido(truncate(apellido != null ? apellido : "-", 50));
+        user.setNombre(normalizeUpperName(truncate(nombre != null ? nombre : email.substring(0, email.indexOf('@')), 50)));
+        user.setApellido(normalizeUpperName(truncate(apellido != null ? apellido : "-", 50)));
         user.setEmpresa(companyRepository.findByRut(INTERNAL_COMPANY_RUT)
                 .orElseThrow(() -> new ResourceNotFoundException("Empresa interna no encontrada (migración V2)")));
         user.setRol(roleRepository.findByCodigo(DEFAULT_ROLE_CODE)
@@ -211,6 +211,11 @@ public class UserServiceImpl implements UserService {
         return clean.isEmpty() ? null : clean;
     }
 
+    private static String normalizeUpperName(String value) {
+        String clean = normalizeText(value);
+        return clean == null ? null : clean.toUpperCase(java.util.Locale.ROOT);
+    }
+
     private static String normalizeEmail(String value) {
         String clean = normalizeText(value);
         return clean == null ? null : clean.toLowerCase(java.util.Locale.ROOT);
@@ -256,8 +261,8 @@ public class UserServiceImpl implements UserService {
         requireEmailAvailable(email, id);
 
         user.setEmail(email);
-        user.setNombre(normalizeText(dto.getNombre()));
-        user.setApellido(normalizeText(dto.getApellido()));
+        user.setNombre(normalizeUpperName(dto.getNombre()));
+        user.setApellido(normalizeUpperName(dto.getApellido()));
         user.setTelefono(normalizePhone(dto.getTelefono()));
         user.setArea(resolveArea(dto.getIdArea()));
         user.setEmpresa(empresa);
