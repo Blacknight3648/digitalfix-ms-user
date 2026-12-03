@@ -1,6 +1,7 @@
 package df.digitalfix_ms_user.model;
 
 import df.digitalfix_ms_user.model.enums.EntityStatus;
+import df.digitalfix_ms_user.service.cache.CatalogosCacheListener;
 import jakarta.persistence.*;
 
 import java.time.LocalDateTime;
@@ -9,6 +10,7 @@ import java.time.LocalDateTime;
 // USUARIOS.AREA; como catálogo evita variantes del mismo nombre ("operaciones",
 // "Operaciones ") y deja la dependencia en ID_AREA (3FN). Ver migración V4.
 @Entity
+@EntityListeners(CatalogosCacheListener.class)
 @Table(name = "AREAS")
 public class AreaEntity {
 

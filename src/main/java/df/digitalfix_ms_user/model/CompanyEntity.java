@@ -1,10 +1,12 @@
 package df.digitalfix_ms_user.model;
 
 import df.digitalfix_ms_user.model.enums.EntityStatus;
+import df.digitalfix_ms_user.service.cache.CatalogosCacheListener;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
 @Entity
+@EntityListeners(CatalogosCacheListener.class)
 @Table(name = "EMPRESAS")
 public class CompanyEntity {
 

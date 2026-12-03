@@ -17,6 +17,8 @@ import df.digitalfix_ms_user.repository.AreaRepository;
 import df.digitalfix_ms_user.repository.CompanyRepository;
 import df.digitalfix_ms_user.repository.RoleRepository;
 import df.digitalfix_ms_user.repository.UserRepository;
+import df.digitalfix_ms_user.service.cache.CatalogosEnCache;
+import df.digitalfix_ms_user.service.cache.CatalogosEnCache.Catalogo;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,13 +38,16 @@ public class UserServiceImpl implements UserService {
     private final CompanyRepository companyRepository;
     private final RoleRepository roleRepository;
     private final AreaRepository areaRepository;
+    private final CatalogosEnCache catalogos;
 
     public UserServiceImpl(UserRepository userRepository, CompanyRepository companyRepository,
-                           RoleRepository roleRepository, AreaRepository areaRepository) {
+                           RoleRepository roleRepository, AreaRepository areaRepository,
+                           CatalogosEnCache catalogos) {
         this.userRepository = userRepository;
         this.companyRepository = companyRepository;
         this.roleRepository = roleRepository;
         this.areaRepository = areaRepository;
+        this.catalogos = catalogos;
     }
 
     @Override
@@ -167,9 +172,9 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional(readOnly = true)
     public List<AreaDto> getActiveAreas() {
-        return areaRepository.findByEstadoOrderByNombreAsc(EntityStatus.ACTIVO).stream()
+        return catalogos.obtener(Catalogo.AREAS, () -> areaRepository.findByEstadoOrderByNombreAsc(EntityStatus.ACTIVO).stream()
                 .map(a -> new AreaDto(a.getId(), a.getNombre()))
-                .collect(Collectors.toList());
+                .toList());
     }
 
     // Nombre con la primera letra en mayúscula; si ya existe (sin distinguir mayúsculas)
@@ -284,18 +289,18 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional(readOnly = true)
     public List<RoleResponseDto> getAllRoles() {
-        return roleRepository.findAll().stream()
+        return catalogos.obtener(Catalogo.ROLES, () -> roleRepository.findAll().stream()
                 .map(r -> new RoleResponseDto(r.getId(), r.getCodigo(), r.getNombre(), r.getDescripcion()))
-                .collect(Collectors.toList());
+                .toList());
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<CompanyResponseDto> getActiveCompanies() {
-        return companyRepository.findAll().stream()
+        return catalogos.obtener(Catalogo.EMPRESAS, () -> companyRepository.findAll().stream()
                 .filter(c -> c.getEstado() == EntityStatus.ACTIVO)
                 .map(c -> new CompanyResponseDto(c.getId(), c.getRazonSocial(), c.getRut(), c.getTipoEmpresa()))
-                .collect(Collectors.toList());
+                .toList());
     }
 
     private UserResponseDto mapToResponseDto(UserEntity entity) {
