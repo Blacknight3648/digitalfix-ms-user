@@ -12,8 +12,10 @@ public class UserEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // OID de Entra ID (claim "oid"). Nulo solo para usuarios pre-asignados por correo
-    // que aún no inician sesión (ver V2 y UserServiceImpl.getOrProvisionCurrentUser).
+    // OID de Entra ID (claim "oid"). Nulo solo para usuarios pre-asignados por
+    // correo
+    // que aún no inician sesión (ver V2 y
+    // UserServiceImpl.getOrProvisionCurrentUser).
     @Column(name = "USER_ENTRA_ID", length = 100, unique = true)
     private String userEntraId;
 
@@ -51,6 +53,15 @@ public class UserEntity {
 
     @Column(name = "FECHA_ACTUALIZACION")
     private LocalDateTime fechaActualizacion;
+
+    @Column(name = "PASSWORD_HASH", length = 120)
+    private String passwordHash;
+
+    @Column(name = "PASSWORD_RESET_TOKEN", length = 120)
+    private String passwordResetToken;
+
+    @Column(name = "PASSWORD_RESET_EXPIRES")
+    private LocalDateTime passwordResetExpires;
 
     @PreUpdate
     protected void onUpdate() {
@@ -153,5 +164,34 @@ public class UserEntity {
 
     public void setFechaActualizacion(LocalDateTime fechaActualizacion) {
         this.fechaActualizacion = fechaActualizacion;
+    }
+
+    public String getPasswordHash() {
+        return passwordHash;
+    }
+
+    public void setPasswordHash(String passwordHash) {
+        this.passwordHash = passwordHash;
+    }
+
+    public String getPasswordResetToken() {
+        return passwordResetToken;
+    }
+
+    public void setPasswordResetToken(String passwordResetToken) {
+        this.passwordResetToken = passwordResetToken;
+    }
+
+    public LocalDateTime getPasswordResetExpires() {
+        return passwordResetExpires;
+    }
+
+    public void setPasswordResetExpires(LocalDateTime passwordResetExpires) {
+        this.passwordResetExpires = passwordResetExpires;
+    }
+
+    public boolean isActivo() {
+        // TODO Auto-generated method stub
+        throw new UnsupportedOperationException("Unimplemented method 'isActivo'");
     }
 }

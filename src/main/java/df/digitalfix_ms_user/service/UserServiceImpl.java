@@ -17,6 +17,9 @@ import df.digitalfix_ms_user.repository.AreaRepository;
 import df.digitalfix_ms_user.repository.CompanyRepository;
 import df.digitalfix_ms_user.repository.RoleRepository;
 import df.digitalfix_ms_user.repository.UserRepository;
+import df.digitalfix_ms_user.service.cache.CatalogosEnCache;
+import df.digitalfix_ms_user.service.cache.CatalogosEnCache.Catalogo;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,13 +39,19 @@ public class UserServiceImpl implements UserService {
     private final CompanyRepository companyRepository;
     private final RoleRepository roleRepository;
     private final AreaRepository areaRepository;
+    private final CatalogosEnCache catalogos;
+
+    @Autowired(required = false)
+    private LocalAuthService localAuthService;
 
     public UserServiceImpl(UserRepository userRepository, CompanyRepository companyRepository,
-                           RoleRepository roleRepository, AreaRepository areaRepository) {
+                           RoleRepository roleRepository, AreaRepository areaRepository,
+                           CatalogosEnCache catalogos) {
         this.userRepository = userRepository;
         this.companyRepository = companyRepository;
         this.roleRepository = roleRepository;
         this.areaRepository = areaRepository;
+        this.catalogos = catalogos;
     }
 
     @Override
@@ -59,8 +68,8 @@ public class UserServiceImpl implements UserService {
         UserEntity user = new UserEntity();
         user.setUserEntraId(dto.getUserEntraId());
         user.setEmail(email);
-        user.setNombre(normalizeText(dto.getNombre()));
-        user.setApellido(normalizeText(dto.getApellido()));
+        user.setNombre(normalizeUpperName(dto.getNombre()));
+        user.setApellido(normalizeUpperName(dto.getApellido()));
         user.setTelefono(normalizePhone(dto.getTelefono()));
         user.setArea(resolveArea(dto.getIdArea()));
         user.setEmpresa(empresa);
@@ -68,6 +77,9 @@ public class UserServiceImpl implements UserService {
         user.setEstado(EntityStatus.ACTIVO);
 
         user = userRepository.save(user);
+        if (localAuthService != null) {
+            localAuthService.enviarInvitacionClaveSiEsTecnico(user);
+        }
         return mapToResponseDto(user);
     }
 
@@ -118,8 +130,8 @@ public class UserServiceImpl implements UserService {
         UserEntity user = new UserEntity();
         user.setUserEntraId(userEntraId);
         user.setEmail(email);
-        user.setNombre(truncate(nombre != null ? nombre : email.substring(0, email.indexOf('@')), 50));
-        user.setApellido(truncate(apellido != null ? apellido : "-", 50));
+        user.setNombre(normalizeUpperName(truncate(nombre != null ? nombre : email.substring(0, email.indexOf('@')), 50)));
+        user.setApellido(normalizeUpperName(truncate(apellido != null ? apellido : "-", 50)));
         user.setEmpresa(companyRepository.findByRut(INTERNAL_COMPANY_RUT)
                 .orElseThrow(() -> new ResourceNotFoundException("Empresa interna no encontrada (migración V2)")));
         user.setRol(roleRepository.findByCodigo(DEFAULT_ROLE_CODE)
@@ -167,9 +179,9 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional(readOnly = true)
     public List<AreaDto> getActiveAreas() {
-        return areaRepository.findByEstadoOrderByNombreAsc(EntityStatus.ACTIVO).stream()
+        return catalogos.obtener(Catalogo.AREAS, () -> areaRepository.findByEstadoOrderByNombreAsc(EntityStatus.ACTIVO).stream()
                 .map(a -> new AreaDto(a.getId(), a.getNombre()))
-                .collect(Collectors.toList());
+                .toList());
     }
 
     // Nombre con la primera letra en mayúscula; si ya existe (sin distinguir mayúsculas)
@@ -204,6 +216,11 @@ public class UserServiceImpl implements UserService {
         }
         String clean = value.replaceAll("[<>]", "").replaceAll("\\s+", " ").trim();
         return clean.isEmpty() ? null : clean;
+    }
+
+    private static String normalizeUpperName(String value) {
+        String clean = normalizeText(value);
+        return clean == null ? null : clean.toUpperCase(java.util.Locale.ROOT);
     }
 
     private static String normalizeEmail(String value) {
@@ -251,14 +268,17 @@ public class UserServiceImpl implements UserService {
         requireEmailAvailable(email, id);
 
         user.setEmail(email);
-        user.setNombre(normalizeText(dto.getNombre()));
-        user.setApellido(normalizeText(dto.getApellido()));
+        user.setNombre(normalizeUpperName(dto.getNombre()));
+        user.setApellido(normalizeUpperName(dto.getApellido()));
         user.setTelefono(normalizePhone(dto.getTelefono()));
         user.setArea(resolveArea(dto.getIdArea()));
         user.setEmpresa(empresa);
         user.setRol(rol);
 
         user = userRepository.save(user);
+        if (localAuthService != null) {
+            localAuthService.enviarInvitacionClaveSiEsTecnico(user);
+        }
         return mapToResponseDto(user);
     }
 
@@ -284,18 +304,18 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional(readOnly = true)
     public List<RoleResponseDto> getAllRoles() {
-        return roleRepository.findAll().stream()
+        return catalogos.obtener(Catalogo.ROLES, () -> roleRepository.findAll().stream()
                 .map(r -> new RoleResponseDto(r.getId(), r.getCodigo(), r.getNombre(), r.getDescripcion()))
-                .collect(Collectors.toList());
+                .toList());
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<CompanyResponseDto> getActiveCompanies() {
-        return companyRepository.findAll().stream()
+        return catalogos.obtener(Catalogo.EMPRESAS, () -> companyRepository.findAll().stream()
                 .filter(c -> c.getEstado() == EntityStatus.ACTIVO)
                 .map(c -> new CompanyResponseDto(c.getId(), c.getRazonSocial(), c.getRut(), c.getTipoEmpresa()))
-                .collect(Collectors.toList());
+                .toList());
     }
 
     private UserResponseDto mapToResponseDto(UserEntity entity) {

@@ -15,4 +15,5 @@ public interface UserRepository extends JpaRepository<UserEntity, Long> {
     // Cualquier estado: un usuario dado de baja no debe volver a crearse solo al iniciar sesión.
     Optional<UserEntity> findByUserEntraId(String userEntraId);
     Optional<UserEntity> findByEmailIgnoreCase(String email);
+    Optional<UserEntity> findByPasswordResetToken(String passwordResetToken);
 }

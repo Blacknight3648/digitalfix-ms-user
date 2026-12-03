@@ -1,8 +1,10 @@
 package df.digitalfix_ms_user.model;
 
+import df.digitalfix_ms_user.service.cache.CatalogosCacheListener;
 import jakarta.persistence.*;
 
 @Entity
+@EntityListeners(CatalogosCacheListener.class)
 @Table(name = "ROLES")
 public class RoleEntity {
 

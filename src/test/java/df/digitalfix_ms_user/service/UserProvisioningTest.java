@@ -1,5 +1,6 @@
 package df.digitalfix_ms_user.service;
 
+import df.digitalfix_ms_user.service.cache.CatalogosEnCache;
 import df.digitalfix_ms_user.dto.UserResponseDto;
 import df.digitalfix_ms_user.model.CompanyEntity;
 import df.digitalfix_ms_user.model.RoleEntity;
@@ -32,7 +33,8 @@ class UserProvisioningTest {
     private final CompanyRepository companyRepository = mock(CompanyRepository.class);
     private final RoleRepository roleRepository = mock(RoleRepository.class);
     private final AreaRepository areaRepository = mock(AreaRepository.class);
-    private final UserServiceImpl service = new UserServiceImpl(userRepository, companyRepository, roleRepository, areaRepository);
+    private final UserServiceImpl service = new UserServiceImpl(userRepository, companyRepository, roleRepository, areaRepository,
+            new CatalogosEnCache(java.time.Duration.ofMinutes(5)));
 
     @BeforeEach
     void setUp() {
