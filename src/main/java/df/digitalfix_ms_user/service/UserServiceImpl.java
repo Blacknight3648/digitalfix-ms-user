@@ -19,6 +19,7 @@ import df.digitalfix_ms_user.repository.RoleRepository;
 import df.digitalfix_ms_user.repository.UserRepository;
 import df.digitalfix_ms_user.service.cache.CatalogosEnCache;
 import df.digitalfix_ms_user.service.cache.CatalogosEnCache.Catalogo;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,6 +40,9 @@ public class UserServiceImpl implements UserService {
     private final RoleRepository roleRepository;
     private final AreaRepository areaRepository;
     private final CatalogosEnCache catalogos;
+
+    @Autowired(required = false)
+    private LocalAuthService localAuthService;
 
     public UserServiceImpl(UserRepository userRepository, CompanyRepository companyRepository,
                            RoleRepository roleRepository, AreaRepository areaRepository,
@@ -73,6 +77,9 @@ public class UserServiceImpl implements UserService {
         user.setEstado(EntityStatus.ACTIVO);
 
         user = userRepository.save(user);
+        if (localAuthService != null) {
+            localAuthService.enviarInvitacionClaveSiEsTecnico(user);
+        }
         return mapToResponseDto(user);
     }
 
@@ -269,6 +276,9 @@ public class UserServiceImpl implements UserService {
         user.setRol(rol);
 
         user = userRepository.save(user);
+        if (localAuthService != null) {
+            localAuthService.enviarInvitacionClaveSiEsTecnico(user);
+        }
         return mapToResponseDto(user);
     }
 
